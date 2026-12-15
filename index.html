@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Resume Generator</title>
+<meta name="claude:search" content="A resume generator and CV maker. Fill in a simple form, watch the resume update live, pick a style and colour, and download it as a PDF. Your work is saved in the browser automatically.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@400;600;700&family=Libre+Franklin:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{--bg:#e8edf1;--panel:#fff;--ink:#18232b;--mute:#5b6b76;--line:#cfd8df;--acc:#0f5c6e;--accfg:#fff;--field:#f6f9fb;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#12181d;--panel:#1b242b;--ink:#e6edf1;--mute:#97a8b3;--line:#33424c;--acc:#5fc1d6;--accfg:#0b2a33;--field:#222d35}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#12181d;--panel:#1b242b;--ink:#e6edf1;--mute:#97a8b3;--line:#33424c;--acc:#5fc1d6;--accfg:#0b2a33;--field:#222d35}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Libre Franklin",system-ui,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--panel);z-index:20}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:10px 20px;flex-wrap:wrap}
+.bar h1{font:700 19px "Source Serif 4",Georgia,serif;margin:0 auto 0 0}
+.meter{font-size:13px;color:var(--mute);min-width:150px}
+.meter i{display:block;height:5px;border-radius:3px;background:var(--line);margin-top:3px;overflow:hidden}
+.meter b{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
+.wrap{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:20px;max-width:1200px;margin:0 auto;padding:20px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;align-self:start}
+fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:14px 0 6px}
+fieldset:first-of-type{border-top:0;padding-top:0}
+legend{font-weight:600;padding:0 8px 0 0;font-size:14px}
+label{display:block;font-size:13px;color:var(--mute);margin:8px 0 3px}
+input,textarea{width:100%;font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:7px 9px}
+textarea{resize:vertical;min-height:62px}
+:is(input,textarea,button):focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.item{border:1px dashed var(--line);border-radius:8px;padding:4px 10px 10px;margin:8px 0}
+button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--line);background:var(--field);color:var(--ink);padding:6px 12px}
+button.add{border-color:var(--acc);color:var(--acc);background:transparent;margin-top:4px}
+button.del{float:right;margin-top:6px;font-size:12px;padding:3px 8px}
+button.main{background:var(--acc);color:var(--accfg);border-color:var(--acc);font-weight:600}
+.tpl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.tpl button[aria-pressed="true"]{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+.sw{width:26px;height:26px;border-radius:50%;padding:0;border:2px solid var(--line)}
+.sw[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 2px var(--panel) inset}
+.hint{font-size:13px;color:var(--mute);margin:10px 0 0}
+.tabs{display:none}
+.stage{min-width:0}
+.paper{--a:#0f5c6e;background:#fff;color:#1b1b1b;width:100%;max-width:794px;margin:0 auto;padding:44px 48px;box-shadow:0 2px 14px rgba(0,0,0,.18);font:13.5px/1.5 "Source Serif 4",Georgia,serif}
+.paper h2{font-size:15px;margin:18px 0 6px;padding-bottom:3px;border-bottom:1.5px solid #1b1b1b;font-weight:700}
+.paper h3{font-size:14px;margin:0;font-weight:600}
+.paper p{margin:2px 0}
+.paper ul{margin:3px 0 0;padding-left:18px}
+.paper .name{font-size:28px;font-weight:700;margin:0;line-height:1.15}
+.paper .role{margin:2px 0 6px;color:#444}
+.paper .contact{font-size:12.5px;color:#333}
+.paper .split{display:flex;justify-content:space-between;gap:10px}
+.paper .when{color:#555;white-space:nowrap;font-size:12.5px}
+.paper .entry{margin:0 0 8px}
+.paper.classic header{text-align:center}
+.paper.modern{border-top:12px solid var(--a);font-family:"Libre Franklin",system-ui,sans-serif;font-size:13px}
+.paper.modern h2{color:var(--a);border-bottom:1px solid var(--a)}
+.paper.modern .name{color:var(--a)}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;font-size:14px;max-width:90%;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
+.toast.on{opacity:1}
+@media (max-width:820px){
+.wrap{grid-template-columns:1fr;padding:12px}.paper{padding:26px 20px}.bar{padding:10px 12px}
+.tabs{display:flex;gap:8px;padding:10px 12px 0}.tabs button{flex:1}.tabs button[aria-pressed="true"]{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+.wrap.show-prev .panel,.wrap:not(.show-prev) .stage{display:none}}
+@media print{
+@page{margin:12mm}
+body{background:#fff}body::before{display:none}
+.panel,.bar,.tabs,.toast{display:none!important}
+.wrap{display:block!important;padding:0;max-width:none}.stage{display:block!important}
+.paper{box-shadow:none;max-width:none;padding:0}
+:root{padding:0}}
+</style>
+</head>
+<body>
+<div class="bar">
+<h1>Resume Generator</h1>
+<div class="meter" aria-live="polite"><span id="mtxt"></span><i><b id="mbar"></b></i></div>
+<button type="button" id="fresh">Start fresh</button>
+<button type="button" class="main" id="dl">Download PDF</button>
+</div>
+<div class="tabs" role="group" aria-label="View">
+<button type="button" id="tabE" aria-pressed="true">Edit</button>
+<button type="button" id="tabP" aria-pressed="false">Preview</button>
+</div>
+<div class="wrap" id="wrap">
+<section class="panel" aria-label="Your details">
+<fieldset><legend>Style</legend>
+<div class="tpl" role="group" aria-label="Resume style">
+<button type="button" data-t="classic" aria-pressed="true">Classic</button>
+<button type="button" data-t="modern" aria-pressed="false">Modern</button>
+</div>
+<div class="tpl" role="group" aria-label="Colour for the Modern style">
+<span class="hint" style="margin:0">Colour</span>
+<button type="button" class="sw" data-c="#0f5c6e" style="background:#0f5c6e" aria-label="Teal" aria-pressed="true"></button>
+<button type="button" class="sw" data-c="#1f4fa3" style="background:#1f4fa3" aria-label="Blue" aria-pressed="false"></button>
+<button type="button" class="sw" data-c="#8a2c4a" style="background:#8a2c4a" aria-label="Wine" aria-pressed="false"></button>
+<button type="button" class="sw" data-c="#2f6b3a" style="background:#2f6b3a" aria-label="Green" aria-pressed="false"></button>
+<button type="button" class="sw" data-c="#333333" style="background:#333333" aria-label="Charcoal" aria-pressed="false"></button>
+</div>
+</fieldset>
+
+<fieldset><legend>About you</legend>
+<label for="name">Full name</label><input id="name" autocomplete="name">
+<label for="role">Target role or field</label><input id="role">
+<div class="row">
+<div><label for="email">Email</label><input id="email" type="email"></div>
+<div><label for="phone">Phone</label><input id="phone" type="tel"></div>
+</div>
+<div class="row">
+<div><label for="loc">City</label><input id="loc"></div>
+<div><label for="link">GitHub or LinkedIn</label><input id="link" placeholder="github.com/yourname"></div>
+</div>
+<label for="sum">Short summary (2 to 3 lines)</label>
+<textarea id="sum"></textarea>
+</fieldset>
+
+<fieldset><legend>Education</legend>
+<div id="edu"></div>
+<button type="button" class="add" data-add="edu">+ Add education</button>
+</fieldset>
+
+<fieldset><legend>Skills</legend>
+<label for="skills">Separate each skill with a comma</label>
+<input id="skills">
+</fieldset>
+
+<fieldset><legend>Projects</legend>
+<div id="proj"></div>
+<button type="button" class="add" data-add="proj">+ Add project</button>
+</fieldset>
+
+<fieldset><legend>Internships or experience</legend>
+<div id="exp"></div>
+<button type="button" class="add" data-add="exp">+ Add experience</button>
+<p class="hint">No experience yet? Leave this empty and the section will not appear.</p>
+</fieldset>
+
+<fieldset><legend>Achievements and certificates</legend>
+<label for="ach">Write one per line</label>
+<textarea id="ach"></textarea>
+</fieldset>
+<p class="hint">Your work is saved in this browser automatically.</p>
+</section>
+<main class="stage"><article class="paper classic" id="paper" aria-live="polite"></article></main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+var IDS=["name","role","email","phone","loc","link","sum","skills","ach"];
+var DEF={f:{name:"Aarav Sharma",role:"Computer Science Student",email:"aarav@example.com",phone:"98XXXXXX00",loc:"Pune, Maharashtra",link:"",
+sum:"Computer science student who enjoys building small projects. Keen to learn new skills and grow in a good career. (Sample text: replace it with your own.)",
+skills:"Python, C, C++",ach:"Took part in a college hackathon\nScored well in semester exams"},
+edu:[["Your College Name","B.Tech in Computer Science and Engineering","2025 to 2029","CGPA 8.0"],["Your School Name","Class 12","","80%"],["Your School Name","Class 10","","85%"]],
+proj:[["Sample Project","A short line about what your project does and which tools you used."]],exp:[],t:"classic",c:"#0f5c6e"};
+var LAB={edu:["College or school","Degree or class","Years","Score"],proj:["Project name","What it does"],exp:["Company or place","Your role","Dates","What you did"]};
+var T="classic",C="#0f5c6e",KEY="resume-gen-v2";
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function v(id){return $(id).value.trim()}
+function addItem(kind,vals){
+  var d=document.createElement("div");d.className="item";
+  var h='<button type="button" class="del">Remove</button>';
+  LAB[kind].forEach(function(l,i){
+    var long=(kind==="proj"&&i===1)||(kind==="exp"&&i===3);
+    h+='<label>'+l+'</label>'+(long?'<textarea>':'<input value="')+esc(vals&&vals[i]||"")+(long?'</textarea>':'">');
+  });
+  d.innerHTML=h;$(kind).appendChild(d);
+}
+function items(kind){
+  return Array.prototype.map.call(document.querySelectorAll("#"+kind+" .item"),function(it){
+    return Array.prototype.map.call(it.querySelectorAll("input,textarea"),function(f){return f.value.trim()});
+  }).filter(function(r){return r.some(Boolean)});
+}
+function lines(s){return s.split("\n").map(function(x){return x.trim()}).filter(Boolean)}
+function skillList(){return v("skills").split(",").map(function(s){return s.trim()}).filter(Boolean)}
+function render(){
+  var contact=[v("email"),v("phone"),v("loc"),v("link")].filter(Boolean).map(esc).join(" &nbsp;|&nbsp; ");
+  var h='<header><p class="name">'+esc(v("name")||"Your Name")+'</p>';
+  if(v("role"))h+='<p class="role">'+esc(v("role"))+'</p>';
+  h+='<p class="contact">'+contact+'</p></header>';
+  if(v("sum"))h+='<h2>Summary</h2><p>'+esc(v("sum"))+'</p>';
+  var edu=items("edu");
+  if(edu.length){h+='<h2>Education</h2>';edu.forEach(function(e){
+    h+='<div class="entry"><div class="split"><h3>'+esc(e[0])+'</h3><span class="when">'+esc(e[2])+'</span></div><div class="split"><span>'+esc(e[1])+'</span><span class="when">'+esc(e[3])+'</span></div></div>'})}
+  var sk=skillList();
+  if(sk.length)h+='<h2>Skills</h2><p>'+sk.map(esc).join(", ")+'</p>';
+  var pr=items("proj");
+  if(pr.length){h+='<h2>Projects</h2>';pr.forEach(function(p){h+='<div class="entry"><h3>'+esc(p[0])+'</h3><p>'+esc(p[1])+'</p></div>'})}
+  var ex=items("exp");
+  if(ex.length){h+='<h2>Experience</h2>';ex.forEach(function(e){
+    h+='<div class="entry"><div class="split"><h3>'+esc(e[0])+'</h3><span class="when">'+esc(e[2])+'</span></div><p><em>'+esc(e[1])+'</em></p><p>'+esc(e[3])+'</p></div>'})}
+  var ac=lines(v("ach"));
+  if(ac.length)h+='<h2>Achievements</h2><ul>'+ac.map(function(a){return"<li>"+esc(a)+"</li>"}).join("")+'</ul>';
+  var p=$("paper");p.className="paper "+T;p.style.setProperty("--a",C);p.innerHTML=h;
+  meter();save();
+}
+function meter(){
+  var chk=[["your name",v("name")],["an email",v("email")],["a phone number",v("phone")],["a short summary",v("sum")],["your education",items("edu").length],["some skills",skillList().length],["a project",items("proj").length],["an achievement",lines(v("ach")).length]];
+  var done=chk.filter(function(c){return c[1]}).length,miss=chk.filter(function(c){return !c[1]})[0];
+  $("mbar").style.width=Math.round(done/chk.length*100)+"%";
+  $("mtxt").textContent=miss?"Next: add "+miss[0]:"Your resume looks complete";
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(snap()))}catch(e){}}
+function snap(){var f={};IDS.forEach(function(i){f[i]=$(i).value});return{f:f,edu:items("edu"),proj:items("proj"),exp:items("exp"),t:T,c:C}}
+function load(s){
+  IDS.forEach(function(i){$(i).value=s.f[i]||""});
+  ["edu","proj","exp"].forEach(function(k){$(k).innerHTML="";(s[k]||[]).forEach(function(r){addItem(k,r)});if(!$(k).children.length&&k!=="exp")addItem(k)});
+  T=s.t||"classic";C=s.c||"#0f5c6e";mark();
+}
+function mark(){
+  document.querySelectorAll("[data-t]").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.t===T)});
+  document.querySelectorAll("[data-c]").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.c===C)});
+}
+function toast(m){var t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(function(){t.classList.remove("on")},3800)}
+
+/* PDF */
+function rgb(h){return[1,3,5].map(function(i){return parseInt(h.substr(i,2),16)})}
+function makePDF(){
+  var J=window.jspdf.jsPDF,d=new J({unit:"pt",format:"a4"}),W=595,M=44,w=W-2*M,y=M;
+  var modern=T==="modern",f=modern?"helvetica":"times",ac=modern?rgb(C):[0,0,0],ink=[27,27,27];
+  function chk(h){if(y+h>842-M){d.addPage();y=M}}
+  function set(sz,st,col){d.setFont(f,st||"normal");d.setFontSize(sz);var c=col||ink;d.setTextColor(c[0],c[1],c[2])}
+  function para(t,sz,st,o){o=o||{};set(sz,st,o.col);
+    d.splitTextToSize(t,o.w||w).forEach(function(s){chk(sz*1.4);
+      d.text(s,o.center?W/2:M+(o.x||0),y+sz,{align:o.center?"center":"left"});y+=sz*1.4})}
+  function pair(l,r,sz,st){
+    var ls=d.setFont(f,st)&&d.setFontSize(sz)&&d.splitTextToSize(l,r?w-110:w);
+    ls.forEach(function(s,i){chk(sz*1.4);set(sz,st);d.text(s,M,y+sz);
+      if(i===0&&r){set(sz,"normal",[85,85,85]);d.text(r,W-M,y+sz,{align:"right"})}y+=sz*1.4})}
+  function head(t){y+=8;chk(30);set(12,"bold",ac);d.text(t,M,y+12);y+=17;
+    d.setDrawColor(ac[0],ac[1],ac[2]);d.setLineWidth(modern?0.8:1);d.line(M,y,W-M,y);y+=6}
+  if(modern){d.setFillColor(ac[0],ac[1],ac[2]);d.rect(0,0,W,10,"F");y=M+4}
+  para(v("name")||"Your Name",24,"bold",{center:!modern,col:modern?ac:ink});
+  if(v("role"))para(v("role"),11.5,"normal",{center:!modern,col:[68,68,68]});
+  para([v("email"),v("phone"),v("loc"),v("link")].filter(Boolean).join("  |  "),10,"normal",{center:!modern,col:[51,51,51]});
+  if(v("sum")){head("Summary");para(v("sum"),11)}
+  var edu=items("edu");
+  if(edu.length){head("Education");edu.forEach(function(e){pair(e[0],e[2],11.5,"bold");pair(e[1],e[3],11,"normal");y+=4})}
+  var sk=skillList();if(sk.length){head("Skills");para(sk.join(", "),11)}
+  var pr=items("proj");
+  if(pr.length){head("Projects");pr.forEach(function(p){para(p[0],11.5,"bold");if(p[1])para(p[1],11);y+=4})}
+  var ex=items("exp");
+  if(ex.length){head("Experience");ex.forEach(function(e){pair(e[0],e[2],11.5,"bold");if(e[1])para(e[1],11,"italic");if(e[3])para(e[3],11);y+=4})}
+  var ac2=lines(v("ach"));
+  if(ac2.length){head("Achievements");ac2.forEach(function(a){set(11);
+    d.splitTextToSize(a,w-14).forEach(function(s,i){chk(15);if(i===0)d.text("-",M+2,y+11);d.text(s,M+14,y+11);y+=15})})}
+  return d.output("arraybuffer");
+}
+var DL=null;
+function dlInit(){try{if(window.claude&&claude.use)claude.use("downloads").then(function(x){DL=x}).catch(function(){})}catch(e){}}
+$("dl").addEventListener("click",function(){
+  if(!window.jspdf){toast("The PDF tool did not load. Check your internet and reload the page.");return}
+  if(!DL){try{var u=URL.createObjectURL(new Blob([makePDF()],{type:"application/pdf"})),a=document.createElement("a");a.href=u;a.download=(v("name")||"resume").replace(/[^A-Za-z0-9]+/g,"_")+"_Resume.pdf";document.body.appendChild(a);a.click();a.remove();toast("If the download did not start, use Export, then PDF, at the top of the page.")}catch(e){toast("Could not create the PDF. Please try again.")}return}
+  var nm=(v("name")||"resume").replace(/[^A-Za-z0-9]+/g,"_")+"_Resume.pdf";
+  try{DL.save({filename:nm,data:makePDF()}).then(function(){toast("Your resume was saved as a PDF.")}).catch(function(e){if(!e||e.code!=="declined")toast("Could not save the file. Please try again.")})}
+  catch(e){toast("Could not create the PDF. Please try again.")}
+});
+
+document.addEventListener("input",render);
+document.addEventListener("click",function(e){
+  var t=e.target;
+  if(t.dataset.add){addItem(t.dataset.add);render()}
+  else if(t.classList.contains("del")){t.parentNode.remove();render()}
+  else if(t.dataset.t){T=t.dataset.t;mark();render()}
+  else if(t.dataset.c){C=t.dataset.c;mark();render()}
+});
+$("fresh").addEventListener("click",function(){
+  if(!$("fresh").dataset.sure){$("fresh").dataset.sure=1;$("fresh").textContent="Click again to clear";setTimeout(function(){delete $("fresh").dataset.sure;$("fresh").textContent="Start fresh"},3000);return}
+  delete $("fresh").dataset.sure;$("fresh").textContent="Start fresh";
+  load({f:{},edu:[],proj:[],exp:[],t:T,c:C});render();toast("Cleared. Fill in your own details.");
+});
+function tab(p){$("wrap").classList.toggle("show-prev",p);$("tabE").setAttribute("aria-pressed",!p);$("tabP").setAttribute("aria-pressed",p);window.scrollTo(0,0)}
+$("tabE").onclick=function(){tab(false)};$("tabP").onclick=function(){tab(true)};
+
+var s=null;try{s=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
+load(s&&s.f?s:DEF);render();dlInit();
+</script>
+</body>
+</html>
